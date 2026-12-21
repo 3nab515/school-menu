@@ -4,38 +4,22 @@ st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout=
 
 MENU = [
     ("🍳 البيض والفطائر", [
-        ("بيض عادي", 2),
-        ("بيض جبن", 3),
-        ("مسحب", 3),
-        ("فطيرة بيض سادة", 4),
-        ("فطيرة بيض جبن", 5),
-        ("فطيرة بيض جبنتين", 6),
-        ("فطيرة جبن سادة", 4),
-        ("فطيرة نوتيلا", 5),
+        ("بيض عادي", 2), ("بيض جبن", 3), ("مسحب", 3),
+        ("فطيرة بيض سادة", 4), ("فطيرة بيض جبن", 5),
+        ("فطيرة بيض جبنتين", 6), ("فطيرة جبن سادة", 4), ("فطيرة نوتيلا", 5),
     ]),
     ("🥪 الساندويتشات", [
-        ("جبن سادة", 2),
-        ("ساندويتش نوتيلا", 3),
-        ("كرواسون جبن", 2),
+        ("جبن سادة", 2), ("ساندويتش نوتيلا", 3), ("كرواسون جبن", 2),
     ]),
     ("🍟 البطاطس (بعد الانصراف فقط)", [
-        ("بطاطس صغير", 3),
-        ("بطاطس كبير", 5),
+        ("بطاطس صغير", 3), ("بطاطس كبير", 5),
     ]),
     ("☕ المشروبات", [
-        ("عصيرات القبطان", 2),
-        ("شاهي كرك", 2),
-        ("شاهي عدني", 2),
-        ("شاهي سادة", 2),
-        ("نسكافه سادة", 2),
-        ("نسكافه حليب", 3),
-        ("ماء", 1),
+        ("عصيرات القبطان", 2), ("شاهي كرك", 2), ("شاهي عدني", 2),
+        ("شاهي سادة", 2), ("نسكافه سادة", 2), ("نسكافه حليب", 3), ("ماء", 1),
     ]),
     ("🍫 الحلويات", [
-        ("جلاكسي", 2),
-        ("كتكات", 2),
-        ("بسكوت نجمة", 2),
-        ("بقية البسكويتات", 1),
+        ("جلاكسي", 2), ("كتكات", 2), ("بسكوت نجمة", 2), ("بقية البسكويتات", 1),
     ]),
 ]
 
@@ -47,55 +31,57 @@ st.info("جميع الأصناف تُحضَّر عند الطلب | الكميا
 
 search = st.text_input("🔍 ابحث عن صنف", placeholder="مثال: فطيرة، شاهي، بطاطس")
 
-col1, col2 = st.columns([2, 1])
+col_menu, col_cart = st.columns([2.2, 1])
 
-with col1:
+with col_menu:
     for cat, items in MENU:
         filtered = [(n, p) for n, p in items if not search or search.lower() in n.lower()]
         if not filtered:
             continue
-        
-        st.subheader(cat)
-        if "بطاطس" in cat:
-            st.warning("⚠️ متوفرة بعد الانصراف فقط")
-        
-        for name, price in filtered:
-            c1, c2, c3, c4 = st.columns([3, 1, 1, 1])
-            with c1:
-                st.write(f"**{name}**")
-            with c2:
-                st.write(f"{price} ريال")
-            with c3:
-                qty = st.number_input("كمية", min_value=1, max_value=10, value=1, key=f"qty_{name}", label_visibility="collapsed")
-            with c4:
-                if st.button("أضف", key=f"add_{name}"):
-                    st.session_state.cart[name] = st.session_state.cart.get(name, 0) + qty
-                    st.rerun()
 
-with col2:
-    st.subheader("🛒 السلة")
-    if st.session_state.cart:
-        total = 0
-        for name, qty in list(st.session_state.cart.items()):
-            price = next(p for _, items in MENU for n, p in items if n == name)
-            item_total = price * qty
-            total += item_total
-            
-            c1, c2, c3 = st.columns([2, 2, 1])
-            with c1:
-                st.write(name)
-            with c2:
-                st.write(f"{qty} × {price} = {item_total} ريال")
-            with c3:
-                if st.button("✕", key=f"del_{name}"):
-                    del st.session_state.cart[name]
-                    st.rerun()
-        
-        st.success(f"**المجموع: {total} ريال**")
-        
-        if st.button("اطلب الآن", type="primary", use_container_width=True):
-            st.success("تم تسجيل الطلب بنجاح!")
-            st.session_state.cart = {}
-            st.rerun()
-    else:
-        st.info("السلة فارغة")
+        with st.container(border=True):
+            st.subheader(cat)
+            if "بطاطس" in cat:
+                st.warning("⚠️ متوفرة بعد الانصراف فقط")
+
+            for name, price in filtered:
+                c1, c2, c3, c4 = st.columns([3, 1, 1, 1])
+                with c1:
+                    st.write(f"**{name}**")
+                with c2:
+                    st.write(f"{price} ريال")
+                with c3:
+                    qty = st.number_input("كمية", 1, 10, 1, key=f"q_{name}", label_visibility="collapsed")
+                with c4:
+                    if st.button("أضف", key=f"a_{name}", use_container_width=True):
+                        st.session_state.cart[name] = st.session_state.cart.get(name, 0) + qty
+                        st.rerun()
+
+with col_cart:
+    with st.container(border=True):
+        st.subheader("🛒 السلة")
+        if st.session_state.cart:
+            total = 0
+            for name, qty in list(st.session_state.cart.items()):
+                price = next(p for _, items in MENU for n, p in items if n == name)
+                item_total = price * qty
+                total += item_total
+
+                c1, c2, c3 = st.columns([2, 2, 1])
+                with c1:
+                    st.write(name)
+                with c2:
+                    st.write(f"{qty} × {price} = {item_total}")
+                with c3:
+                    if st.button("✕", key=f"d_{name}"):
+                        del st.session_state.cart[name]
+                        st.rerun()
+
+            st.metric("المجموع", f"{total} ريال")
+
+            if st.button("اطلب الآن", type="primary", use_container_width=True):
+                st.success("تم تسجيل الطلب بنجاح!")
+                st.session_state.cart = {}
+                st.rerun()
+        else:
+            st.info("السلة فارغة")
