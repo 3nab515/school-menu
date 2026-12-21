@@ -12,14 +12,53 @@ MENU = [
 
 st.markdown("""
 <style>
-.stApp{direction:rtl;background:#f4f6f8}
-.hero{background:linear-gradient(135deg,#ff6b35,#f7931e);color:white;text-align:center;padding:40px 20px;border-radius:20px;margin-bottom:20px}
-.note{background:#fff8e1;border-right:5px solid #ff9800;padding:12px 18px;border-radius:10px;margin-bottom:18px;color:#e65100;font-weight:600}
-.fries-box{background:#fff3e0;border:2px solid #ff9800;border-radius:16px;padding:16px;margin:10px 0 20px}
-.menu-card{background:white;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
-.price-badge{background:#ff6b35;color:white;padding:6px 14px;border-radius:50px;font-weight:700}
-.cart-container{background:white;border-radius:18px;padding:20px;box-shadow:0 8px 25px rgba(0,0,0,0.08);position:sticky;top:20px}
-.total-box{background:#fff3e0;border-radius:12px;padding:14px;text-align:center;margin:15px 0;font-size:1.3rem;font-weight:800;color:#e65100}
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+.stApp { direction: rtl; background: linear-gradient(180deg, #f8f9fa 0%, #eef2f5 100%); font-family: 'Tajawal', sans-serif; }
+.block-container { max-width: 1300px; padding-top: 1.5rem; }
+
+.hero {
+    background: linear-gradient(135deg, #ff6b35 0%, #ff8c42 50%, #f7931e 100%);
+    color: white; text-align: center; padding: 50px 30px; border-radius: 24px;
+    margin-bottom: 24px; box-shadow: 0 15px 40px rgba(255, 107, 53, 0.35);
+}
+.hero h1 { margin: 0; font-size: 3rem; font-weight: 800; letter-spacing: -0.5px; }
+.hero p { margin: 10px 0 0; font-size: 1.15rem; opacity: 0.95; }
+
+.note {
+    background: #fff9e6; border: 1px solid #ffe0b2; border-right: 6px solid #ff9800;
+    padding: 14px 20px; border-radius: 12px; margin-bottom: 20px;
+    font-weight: 600; color: #e65100; font-size: 0.98rem;
+}
+
+.category { font-size: 1.5rem; font-weight: 800; margin: 28px 0 14px; color: #1a1a1a; }
+
+.fries {
+    background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+    border: 2px solid #ff9800; border-radius: 18px; padding: 18px; margin: 8px 0 22px;
+}
+
+.card {
+    background: white; border-radius: 16px; padding: 18px 20px; margin-bottom: 14px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.07); border: 1px solid #f0f0f0;
+    transition: all 0.25s ease;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,0.12); }
+
+.badge {
+    background: linear-gradient(135deg, #ff6b35, #ff8c42);
+    color: white; padding: 7px 16px; border-radius: 50px; font-weight: 700; font-size: 0.95rem;
+}
+
+.cart {
+    background: white; border-radius: 20px; padding: 22px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1); position: sticky; top: 20px;
+    border: 1px solid #eee;
+}
+.total {
+    background: linear-gradient(135deg, #ff6b35, #f7931e);
+    color: white; border-radius: 14px; padding: 16px; text-align: center;
+    margin: 16px 0; font-size: 1.4rem; font-weight: 800;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -27,56 +66,4 @@ if "cart" not in st.session_state:
     st.session_state.cart = {}
 
 st.markdown('<div class="hero"><h1>🍴 منيو المقصف</h1><p>اختر أصنافك بسهولة وسرعة</p></div>', unsafe_allow_html=True)
-st.markdown('<div class="note">📌 جميع الأصناف تُحضَّر عند الطلب | الكميات محدودة | البطاطس بعد الانصراف فقط</div>', unsafe_allow_html=True)
-
-search = st.text_input("🔍 ابحث عن صنف")
-
-col1, col2 = st.columns([2.3, 1])
-
-with col1:
-    for cat, items in MENU:
-        filtered = [(n, p) for n, p in items if not search or search.lower() in n.lower()]
-        if not filtered:
-            continue
-        if "بطاطس" in cat:
-            st.markdown('<div class="fries-box">', unsafe_allow_html=True)
-            st.subheader(cat)
-            st.caption("⚠️ متوفرة بعد الانصراف فقط")
-        else:
-            st.subheader(cat)
-        for name, price in filtered:
-            st.markdown('<div class="menu-card">', unsafe_allow_html=True)
-            c1, c2, c3, c4 = st.columns([3, 1, 1.2, 1])
-            c1.write(f"**{name}**")
-            c2.markdown(f'<span class="price-badge">{price} ريال</span>', unsafe_allow_html=True)
-            qty = c3.number_input("كمية", 1, 10, 1, key=f"q_{name}", label_visibility="collapsed")
-            if c4.button("أضف", key=f"a_{name}", use_container_width=True):
-                st.session_state.cart[name] = st.session_state.cart.get(name, 0) + qty
-                st.rerun()
-            st.markdown('</div>', unsafe_allow_html=True)
-        if "بطاطس" in cat:
-            st.markdown('</div>', unsafe_allow_html=True)
-
-with col2:
-    st.markdown('<div class="cart-container">', unsafe_allow_html=True)
-    st.subheader("🛒 السلة")
-    if st.session_state.cart:
-        total = 0
-        for name, qty in list(st.session_state.cart.items()):
-            price = next(p for _, items in MENU for n, p in items if n == name)
-            item_total = price * qty
-            total += item_total
-            c1, c2, c3 = st.columns([2.2, 1.5, 0.5])
-            c1.write(f"**{name}**")
-            c2.write(f"{qty} × {price} = {item_total} ريال")
-            if c3.button("✕", key=f"d_{name}"):
-                del st.session_state.cart[name]
-                st.rerun()
-        st.markdown(f'<div class="total-box">المجموع: {total} ريال</div>', unsafe_allow_html=True)
-        if st.button("اطلب الآن", type="primary", use_container_width=True):
-            st.success("تم تسجيل الطلب!")
-            st.session_state.cart = {}
-            st.rerun()
-    else:
-        st.info("السلة فارغة")
-    st.markdown('</div>', unsafe_allow_html=True)
+st.markdown('<div class="note">📌 جميع الأصناف تُ
