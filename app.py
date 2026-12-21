@@ -7,7 +7,7 @@ st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout=
 st.markdown("""
 <style>
 .stApp {
-    background: linear-gradient(135deg, #fff5e6 0%, #ffe0b2 50%, #ffcc80 100%);
+    background: linear-gradient(180deg, #f0f7ff 0%, #e6f3ff 40%, #fff8f0 100%);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -33,7 +33,7 @@ MENU = {
     ],
 }
 
-MENU_TEXT = "\n".join(f"{cat}: " + ", ".join(f"{n} ({p} ريال)" for n, p in items) for cat, items in MENU.items())
+MENU_TEXT = "\n".join(f"{cat}: " + ", ".join(f"{n} ({p})" for n, p in items) for cat, items in MENU.items())
 
 if "cart" not in st.session_state:
     st.session_state.cart = {}
@@ -46,7 +46,7 @@ if "orders" not in st.session_state:
 
 st.title("🍴 منيو المقصف")
 st.warning("لا تغلق الصفحة عشان تحفظ طلباتك")
-st.info("الدفع والاستلام في المقصف | أنت مسؤول عن طلبك")
+st.info("الدفع والاستلام في المقصف")
 
 if st.session_state.view == "الرئيسية":
     st.subheader("اختر القسم")
@@ -85,24 +85,21 @@ if st.session_state.cart:
         st.write(f"{name} × {qty} = {price*qty} ريال")
     st.success(f"المجموع: {total} ريال")
     if st.button("اطلب الآن", type="primary"):
-        st.session_state.orders.append({"total": total, "time": datetime.now().strftime("%H:%M")})
+        st.session_state.orders.append({"total": total})
         st.success("تم الطلب!")
         st.session_state.cart = {}
         st.rerun()
 else:
     st.info("السلة فارغة")
 
-# المساعد الذكي
 st.divider()
 st.subheader("💬 المساعد الذكي")
 
 history = ""
 if st.session_state.orders:
-    history = "طلبات سابقة: " + ", ".join(str(o["total"]) + " ريال" for o in st.session_state.orders[-3:])
+    history = "صرف سابق: " + ", ".join(str(o["total"]) for o in st.session_state.orders[-3:]) + " ريال"
 
-SYSTEM = f"""أنت مساعد مقصف مدرسة. المنيو: {MENU_TEXT}
-{history}
-إذا صرف الطالب كثير نصحه يخفف. جاوب باختصار."""
+SYSTEM = f"أنت مساعد مقصف. المنيو: {MENU_TEXT}. {history}. إذا صرف كثير نصحه يخفف. جاوب باختصار."
 
 for m in st.session_state.msgs:
     with st.chat_message(m["role"]):
@@ -119,6 +116,6 @@ if q := st.chat_input("اسأل المساعد..."):
         )
         a = r.choices[0].message.content
     except:
-        a = "المساعد غير متاح حالياً"
+        a = "المساعد غير متاح"
     st.session_state.msgs.append({"role": "assistant", "content": a})
     st.rerun()
