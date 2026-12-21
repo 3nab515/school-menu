@@ -1,126 +1,207 @@
 import streamlit as st
 from openai import OpenAI
 
-st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout="centered")
+st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout="wide")
 
 MODEL = "openai/gpt-oss-120b"
 
-# ================= المنيو (عدّل هنا الأسعار والأصناف) =================
 MENU = [
     ("🍳 البيض والفطائر", [
-        ("بيض عادي", "2"),
-        ("بيض جبن", "3"),
-        ("مسحب", "3"),
-        ("فطيرة بيض سادة", "4"),
-        ("فطيرة بيض جبن", "5"),
-        ("فطيرة بيض جبنتين (صفراء + بيضاء)", "6"),
-        ("فطيرة جبن سادة", "4"),
-        ("فطيرة نوتيلا", "5"),
+        ("بيض عادي", 2),
+        ("بيض جبن", 3),
+        ("مسحب", 3),
+        ("فطيرة بيض سادة", 4),
+        ("فطيرة بيض جبن", 5),
+        ("فطيرة بيض جبنتين", 6),
+        ("فطيرة جبن سادة", 4),
+        ("فطيرة نوتيلا", 5),
     ]),
     ("🥪 الساندويتشات", [
-        ("جبن سادة", "2"),
-        ("ساندويتش نوتيلا", "3"),
-        ("كرواسون جبن (بيضاء أو صفراء)", "2"),
+        ("جبن سادة", 2),
+        ("ساندويتش نوتيلا", 3),
+        ("كرواسون جبن", 2),
     ]),
-    ("🍟 البطاطس (بعد الانصراف)", [
-        ("بطاطس صغير", "3"),
-        ("بطاطس كبير", "5"),
+    ("🍟 البطاطس", [
+        ("بطاطس صغير", 3),
+        ("بطاطس كبير", 5),
     ]),
     ("☕ المشروبات", [
-        ("عصيرات القبطان", "2"),
-        ("شاهي كرك", "2"),
-        ("شاهي عدني", "2"),
-        ("شاهي سادة", "2"),
-        ("نسكافه سادة", "2"),
-        ("نسكافه حليب", "3"),
-        ("ماء", "1"),
+        ("عصيرات القبطان", 2),
+        ("شاهي كرك", 2),
+        ("شاهي عدني", 2),
+        ("شاهي سادة", 2),
+        ("نسكافه سادة", 2),
+        ("نسكافه حليب", 3),
+        ("ماء", 1),
     ]),
-    ("🍫 الحلويات والبسكويت", [
-        ("جلاكسي", "2"),
-        ("كتكات", "2"),
-        ("بسكوت نجمة", "2"),
-        ("بقية البسكويتات", "1"),
+    ("🍫 الحلويات", [
+        ("جلاكسي", 2),
+        ("كتكات", 2),
+        ("بسكوت نجمة", 2),
+        ("بقية البسكويتات", 1),
     ]),
-]
-
-NOTES = [
-    "🧑‍🍳 جميع الأصناف تُحضَّر عند الطلب",
-    "🍟 البطاطس تكون بعد الانصراف",
 ]
 
 MENU_TEXT = "\n".join(
     f"[{cat}]\n" + "\n".join(f"- {n}: {p} ريال" for n, p in items)
     for cat, items in MENU
 )
+
 SYSTEM = f"""أنت مساعد ذكي لمقصف مدرسة، تجاوب الطلاب بالعربي بلهجة ودودة ومختصرة.
 هذا المنيو الكامل مع الأسعار بالريال:
 {MENU_TEXT}
 
 ملاحظات: الأصناف تتحضر عند الطلب، والبطاطس تكون بعد الانصراف فقط.
-- لا تخترع أصنافاً أو أسعاراً غير موجودة، وإذا سأل عن شي غير موجود قل إنه غير متوفر واقترح بديلاً.
+- لا تخترع أصنافاً أو أسعاراً غير موجودة.
 - إذا ذكر ميزانية اقترح له وجبة تناسبها واحسب المجموع بدقة.
-- هذا المنيو للعرض فقط، لا تستلم طلبات.
+- تقدر تقيم السلة إذا سألك الطالب عنها.
 - لا تجب عن أي موضوع خارج المقصف والأكل."""
 
-# ================= التصميم =================
+# ================= CSS محسّن =================
 st.markdown("""
 <style>
-.stApp { direction: rtl; }
-.block-container { max-width: 760px; padding-top: 1.2rem; }
-#MainMenu, footer, header { visibility: hidden; }
-.hero { text-align:center; padding:26px 14px; border-radius:20px; color:#fff;
-  background:linear-gradient(135deg,#ff9a3c 0%,#ff5e3a 100%); margin-bottom:14px;
-  box-shadow:0 6px 18px rgba(255,94,58,.35); }
-.hero h1 { margin:0; font-size:2rem; color:#fff; }
-.hero p { margin:6px 0 0; opacity:.95; color:#fff; }
-.note { display:inline-block; background:#fff3e6; color:#b34700; border:1px solid #ffd2a8;
-  padding:6px 12px; border-radius:999px; margin:3px 3px; font-size:.9rem; }
-.cat { font-size:1.25rem; font-weight:800; margin:22px 0 8px; padding-right:10px;
-  border-right:5px solid #ff6a3c; }
-.row { display:flex; justify-content:space-between; align-items:center; gap:10px;
-  background:#ffffff; color:#222; border:1px solid #f0e6dc; border-radius:14px;
-  padding:12px 16px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,.05); }
-.row .n { font-weight:600; }
-.row .p { background:#ff6a3c; color:#fff; font-weight:800; padding:4px 12px;
-  border-radius:999px; white-space:nowrap; }
+.stApp { direction: rtl; background-color: #f8f9fa; }
+.block-container { max-width: 1100px; padding-top: 1rem; }
+.hero {
+    text-align: center;
+    padding: 30px 20px;
+    border-radius: 16px;
+    color: white;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+}
+.menu-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border: 1px solid #eee;
+    transition: transform 0.2s;
+}
+.menu-card:hover { transform: translateY(-2px); }
+.price-badge {
+    background: #ff6b35;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+.cart-box {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 20px;
+}
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown(
-    '<div class="hero"><h1>🍴 منيو المقصف</h1>'
-    '<p>تصفّح الأصناف والأسعار أو اسأل المساعد الذكي</p></div>',
-    unsafe_allow_html=True,
-)
-st.markdown("".join(f'<span class="note">{n}</span>' for n in NOTES), unsafe_allow_html=True)
-
-for cat, items in MENU:
-    html = f'<div class="cat">{cat}</div>'
-    for n, p in items:
-        html += f'<div class="row"><span class="n">{n}</span><span class="p">{p} ريال</span></div>'
-    st.markdown(html, unsafe_allow_html=True)
-
-# ================= المساعد الذكي =================
-st.markdown('<div class="cat">💬 اسأل المساعد الذكي</div>', unsafe_allow_html=True)
-st.caption("مثال: معي 7 ريال وش آخذ؟ / وش أرخص فطيرة؟ / كم سعر نسكافه حليب؟")
+# ================= الحالة =================
+if "cart" not in st.session_state:
+    st.session_state.cart = {}  # {اسم: كمية}
 
 if "msgs" not in st.session_state:
     st.session_state.msgs = []
 
-for m in st.session_state.msgs:
-    st.chat_message(m["role"]).write(m["content"])
+# ================= الهيدر =================
+st.markdown('<div class="hero"><h1>🍴 منيو المقصف</h1><p>اختر أصنافك بسهولة أو اسأل المساعد الذكي</p></div>', unsafe_allow_html=True)
 
-if q := st.chat_input("اكتب سؤالك هنا..."):
+# بحث
+search = st.text_input("🔍 ابحث عن صنف...", placeholder="مثلاً: فطيرة، شاهي، بطاطس")
+
+col_menu, col_cart = st.columns([2.2, 1])
+
+# ================= المنيو =================
+with col_menu:
+    for cat, items in MENU:
+        filtered = [(n, p) for n, p in items if search.lower() in n.lower() or not search]
+        if not filtered:
+            continue
+        
+        st.subheader(cat)
+        for name, price in filtered:
+            with st.container():
+                st.markdown('<div class="menu-card">', unsafe_allow_html=True)
+                c1, c2, c3, c4 = st.columns([3, 1, 1.2, 1])
+                with c1:
+                    st.write(f"**{name}**")
+                with c2:
+                    st.markdown(f'<span class="price-badge">{price} ريال</span>', unsafe_allow_html=True)
+                with c3:
+                    qty = st.number_input("الكمية", min_value=1, max_value=10, value=1, key=f"qty_{name}", label_visibility="collapsed")
+                with c4:
+                    if st.button("أضف للسلة", key=f"add_{name}", use_container_width=True):
+                        if name in st.session_state.cart:
+                            st.session_state.cart[name] += qty
+                        else:
+                            st.session_state.cart[name] = qty
+                        st.toast(f"تم إضافة {name}")
+                        st.rerun()
+                st.markdown('</div>', unsafe_allow_html=True)
+
+# ================= السلة =================
+with col_cart:
+    st.markdown('<div class="cart-box">', unsafe_allow_html=True)
+    st.subheader("🛒 السلة")
+    
+    if st.session_state.cart:
+        total = 0
+        for name, qty in list(st.session_state.cart.items()):
+            price = next(p for cat, items in MENU for n, p in items if n == name)
+            item_total = price * qty
+            total += item_total
+            
+            c1, c2, c3 = st.columns([2, 1, 0.6])
+            with c1:
+                st.write(f"{name}")
+            with c2:
+                st.write(f"{qty} × {price}")
+            with c3:
+                if st.button("🗑️", key=f"del_{name}"):
+                    del st.session_state.cart[name]
+                    st.rerun()
+        
+        st.divider()
+        st.metric("المجموع", f"{total} ريال")
+        
+        if st.button("اطلب الآن", type="primary", use_container_width=True):
+            order_details = "\n".join([f"- {n} × {q}" for n, q in st.session_state.cart.items()])
+            st.session_state.last_order = order_details
+            st.session_state.cart = {}
+            st.success("تم تسجيل طلبك بنجاح! (محاكاة)")
+            st.code(order_details)
+            st.rerun()
+    else:
+        st.info("السلة فاضية\nاختر أصناف من القائمة")
+    
+    st.markdown('</div>', unsafe_allow_html=True)
+
+# ================= المساعد الذكي =================
+st.markdown("---")
+st.subheader("💬 اسأل المساعد الذكي")
+
+for m in st.session_state.msgs:
+    with st.chat_message(m["role"]):
+        st.write(m["content"])
+
+if q := st.chat_input("اكتب سؤالك هنا... (مثلاً: معي 10 ريال وش تنصحني؟)"):
     st.session_state.msgs.append({"role": "user", "content": q})
-    st.chat_message("user").write(q)
+    
+    cart_info = ""
+    if st.session_state.cart:
+        cart_info = "\n\nالسلة الحالية:\n" + "\n".join([f"- {n} × {q}" for n, q in st.session_state.cart.items()])
+    
     try:
-        client = OpenAI(api_key=st.secrets["API_KEY"],
-                        base_url="https://api.groq.com/openai/v1")
-        r = client.chat.completions.create(
-            model=MODEL, max_tokens=700,
-            messages=[{"role": "system", "content": SYSTEM}] + st.session_state.msgs[-12:],
-        )
+        client = OpenAI(api_key=st.secrets["API_KEY"], base_url="https://api.groq.com/openai/v1")
+        messages = [{"role": "system", "content": SYSTEM + cart_info}] + st.session_state.msgs[-8:]
+        r = client.chat.completions.create(model=MODEL, max_tokens=600, messages=messages)
         a = r.choices[0].message.content
     except Exception:
-        a = "عذراً، المساعد غير متاح الحين. جرّب بعد شوي."
+        a = "عذراً، المساعد غير متاح حالياً."
+    
     st.session_state.msgs.append({"role": "assistant", "content": a})
-    st.chat_message("assistant").write(a)
+    st.rerun()
