@@ -1,5 +1,4 @@
 import streamlit as st
-from openai import OpenAI
 from datetime import datetime
 import random
 
@@ -9,16 +8,6 @@ st.markdown("""
 <style>
 .stApp {
     background: linear-gradient(180deg, #f0f7ff 0%, #e6f3ff 40%, #fff8f0 100%);
-}
-.confirm-box {
-    background: white;
-    border: 3px solid #4CAF50;
-    border-radius: 20px;
-    padding: 40px;
-    text-align: center;
-    margin: 30px auto;
-    max-width: 420px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -48,8 +37,6 @@ if "cart" not in st.session_state:
     st.session_state.cart = {}
 if "view" not in st.session_state:
     st.session_state.view = "الرئيسية"
-if "msgs" not in st.session_state:
-    st.session_state.msgs = []
 if "all_orders" not in st.session_state:
     st.session_state.all_orders = []
 if "completed_orders" not in st.session_state:
@@ -111,7 +98,7 @@ if st.session_state.last_order_number:
 if st.session_state.view == "الرئيسية":
     st.subheader("اختر القسم")
     for cat in MENU.keys():
-        if st.button(cat, use_container_width=True):
+        if st.button(cat, use_container_width=True, key="btn_" + cat):
             st.session_state.view = cat
             st.rerun()
 else:
@@ -120,20 +107,21 @@ else:
         st.rerun()
 
     cat = st.session_state.view
-    st.subheader(cat)
-    if "بطاطس" in cat:
-        st.error("في الصرف فقط")
-    elif "بسكويت" in cat:
-        st.error("اشتريها فورا عند المقصف")
+    if cat in MENU:
+        st.subheader(cat)
+        if "بطاطس" in cat:
+            st.error("في الصرف فقط")
+        elif "بسكويت" in cat:
+            st.error("اشتريها فورا عند المقصف")
 
-    can_order = "بطاطس" not in cat and "بسكويت" not in cat
-    for name, price in MENU[cat]:
-        c1, c2, c3 = st.columns([3, 1, 1])
-        c1.write(name)
-        c2.write(str(price) + " ريال")
-        if can_order and c3.button("أضف", key="a" + name):
-            st.session_state.cart[name] = st.session_state.cart.get(name, 0) + 1
-            st.rerun()
+        can_order = "بطاطس" not in cat and "بسكويت" not in cat
+        for name, price in MENU[cat]:
+            c1, c2, c3 = st.columns([3, 1, 1])
+            c1.write(name)
+            c2.write(str(price) + " ريال")
+            if can_order and c3.button("أضف", key="a" + name):
+                st.session_state.cart[name] = st.session_state.cart.get(name, 0) + 1
+                st.rerun()
 
 st.divider()
 st.subheader("السلة")
