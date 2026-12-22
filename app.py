@@ -56,15 +56,15 @@ def save_order_to_sheet(order_number, items, total):
         sheet = client.open("طلبات المقصف").sheet1
         items_text = " | ".join([f"{n}×{q}" for n, q in items.items()])
         sheet.append_row([
-            order_number,
+            str(order_number),
             datetime.now().strftime("%Y-%m-%d %H:%M"),
             items_text,
-            total,
+            str(total),
             "جديد"
         ])
         return True
     except Exception as e:
-        st.error("خطأ في حفظ الطلب")
+        st.error(f"خطأ في الحفظ: {str(e)}")
         return False
 
 if "cart" not in st.session_state:
