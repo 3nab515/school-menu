@@ -48,12 +48,14 @@ MENU = {
 
 MENU_TEXT = "\n".join(f"{cat}: " + ", ".join(f"{n} ({p})" for n, p in items) for cat, items in MENU.items())
 
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1YkiPJySj3VEC9CLpNV_YIZ8Wo2fYht5nIvtOpj52XfQ/edit?usp=sharing"
+
 def save_order_to_sheet(order_number, items, total):
     try:
         scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
         creds = ServiceAccountCredentials.from_json_keyfile_name("credentials.json", scope)
         client = gspread.authorize(creds)
-        sheet = client.open("طلبات المقصف").sheet1
+        sheet = client.open_by_url(SHEET_URL).sheet1
         items_text = " | ".join([f"{n}×{q}" for n, q in items.items()])
         sheet.append_row([
             str(order_number),
@@ -65,6 +67,7 @@ def save_order_to_sheet(order_number, items, total):
         return True
     except Exception as e:
         st.error(f"خطأ في الحفظ: {str(e)}")
+        st.stop()
         return False
 
 if "cart" not in st.session_state:
@@ -138,11 +141,12 @@ elif st.session_state.cart:
     confirm = st.checkbox("متأكد من الطلب وراح تدفع في المقصف؟")
     if st.button("اطلب الآن", type="primary", disabled=not confirm):
         order_number = int(datetime.now().strftime("%H%M%S")) % 900 + 100 + random.randint(0, 9)
-        save_order_to_sheet(order_number, st.session_state.cart, total)
-        st.session_state.orders.append({"number": order_number, "total": total})
-        st.session_state.last_order_number = order_number
-        st.session_state.cart = {}
-        st.rerun()
+        saved = save_order_to_sheet(order_number, st.session_state.cart, total)
+        if saved:
+            st.session_state.orders.append({"number": order_number, "total": total})
+            st.session_state.last_order_number = order_number
+            st.session_state.cart = {}
+            st.rerun()
 else:
     st.info("السلة فارغة")
 
