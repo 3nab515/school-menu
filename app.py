@@ -2,6 +2,8 @@ import streamlit as st
 from openai import OpenAI
 from datetime import datetime
 import random
+import gspread
+from oauth2client.service_account import ServiceAccountCredentials
 
 st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout="centered")
 
@@ -45,6 +47,25 @@ MENU = {
 }
 
 MENU_TEXT = "\n".join(f"{cat}: " + ", ".join(f"{n} ({p})" for n, p in items) for cat, items in MENU.items())
+
+def save_order_to_sheet(order_number, items, total):
+    try:
+        scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
+        creds = ServiceAccountCredentials.from_json_keyfile_name("credentials.json", scope)
+        client = gspread.authorize(creds)
+        sheet = client.open("طلبات المقصف").sheet1
+        items_text = " | ".join([f"{n}×{q}" for n, q in items.items()])
+        sheet.append_row([
+            order_number,
+            datetime.now().strftime("%Y-%m-%d %H:%M"),
+            items_text,
+            total,
+            "جديد"
+        ])
+        return True
+    except Exception as e:
+        st.error("خطأ في حفظ الطلب")
+        return False
 
 if "cart" not in st.session_state:
     st.session_state.cart = {}
@@ -116,8 +137,8 @@ elif st.session_state.cart:
 
     confirm = st.checkbox("متأكد من الطلب وراح تدفع في المقصف؟")
     if st.button("اطلب الآن", type="primary", disabled=not confirm):
-        # رقم فريد نسبياً (وقت + عشوائي)
         order_number = int(datetime.now().strftime("%H%M%S")) % 900 + 100 + random.randint(0, 9)
+        save_order_to_sheet(order_number, st.session_state.cart, total)
         st.session_state.orders.append({"number": order_number, "total": total})
         st.session_state.last_order_number = order_number
         st.session_state.cart = {}
