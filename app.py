@@ -7,8 +7,12 @@ st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout=
 
 st.markdown("""
 <style>
-.stApp {
-    background: linear-gradient(180deg, #f0f7ff 0%, #e6f3ff 40%, #fff8f0 100%);
+html, body, [data-testid="stAppViewContainer"], .stApp {
+    background: linear-gradient(180deg, #f0f7ff 0%, #e6f3ff 50%, #fff8f0 100%) !important;
+    background-attachment: fixed !important;
+}
+[data-testid="stHeader"] {
+    background: transparent !important;
 }
 .confirm-box {
     background: white;
@@ -132,38 +136,4 @@ st.divider()
 st.subheader("🛒 السلة")
 
 if st.session_state.last_order_number and st.session_state.last_order_number not in [o["number"] for o in st.session_state.completed_orders]:
-    st.markdown(f'<div class="confirm-box"><h2 style="color:#4CAF50">تم الطلب بنجاح!</h2><h1>رقم طلبك</h1><h1 style="font-size:4rem;color:#FF6B35">{st.session_state.last_order_number}</h1><p>الدفع والاستلام في المقصف<br>لا تنسى رقم طلبك</p></div>', unsafe_allow_html=True)
-    if st.button("طلب جديد"):
-        st.session_state.last_order_number = None
-        st.rerun()
-elif st.session_state.cart:
-    total = 0
-    items_txt = []
-    for n,q in st.session_state.cart.items():
-        p = next((pr for its in MENU.values() for nm,pr in its if nm==n),0)
-        total += p*q
-        items_txt.append(f"{n} × {q}")
-        st.write(f"{n} × {q} = {p*q} ريال")
-    st.success(f"المجموع: {total} ريال")
-    if st.checkbox("متأكد؟") and st.button("اطلب الآن", type="primary"):
-        num = int(datetime.now().strftime("%H%M%S"))%900+100
-        st.session_state.all_orders.append({"number":num,"time":datetime.now().strftime("%H:%M"),"items":" | ".join(items_txt),"total":total})
-        st.session_state.last_order_number = num
-        st.session_state.cart = {}
-        st.rerun()
-else:
-    st.info("السلة فارغة")
-
-st.divider()
-st.subheader("💬 المساعد الذكي")
-for m in st.session_state.msgs:
-    st.chat_message(m["role"]).write(m["content"])
-if q := st.chat_input("اسأل..."):
-    st.session_state.msgs.append({"role":"user","content":q})
-    try:
-        client = OpenAI(api_key=st.secrets["API_KEY"], base_url="https://api.groq.com/openai/v1")
-        a = client.chat.completions.create(model="openai/gpt-oss-120b", messages=[{"role":"system","content":f"مساعد مقصف. المنيو: {MENU_TEXT}"}] + st.session_state.msgs[-4:], max_tokens=300).choices[0].message.content
-    except:
-        a = "غير متاح"
-    st.session_state.msgs.append({"role":"assistant","content":a})
-    st.rerun()
+    st.markdown(f'<div class="confirm-box"><h2 style="color:#4CAF50">تم الطلب بنجاح!</h2><h1>رقم طلبك</h1><h1 style="font-size:4rem;color:#FF6B35">{st.session_state.last_order_number}</h1><p>الدفع والاستلام في المقصف<br>لا تنسى رقم
