@@ -2,8 +2,6 @@ import streamlit as st
 from openai import OpenAI
 from datetime import datetime
 import random
-import gspread
-from oauth2client.service_account import ServiceAccountCredentials
 
 st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout="centered")
 
@@ -48,43 +46,55 @@ MENU = {
 
 MENU_TEXT = "\n".join(f"{cat}: " + ", ".join(f"{n} ({p})" for n, p in items) for cat, items in MENU.items())
 
-SHEET_URL = "https://docs.google.com/spreadsheets/d/1YkiPJySj3VEC9CLpNV_YIZ8Wo2fYht5nIvtOpj52XfQ/edit?usp=sharing"
-
-def save_order_to_sheet(order_number, items, total):
-    try:
-        scope = ["https://spreadsheets.google.com/feeds", "https://www.googleapis.com/auth/drive"]
-        creds = ServiceAccountCredentials.from_json_keyfile_name("credentials.json", scope)
-        client = gspread.authorize(creds)
-        sheet = client.open_by_url(SHEET_URL).sheet1
-        items_text = " | ".join([f"{n}×{q}" for n, q in items.items()])
-        sheet.append_row([
-            str(order_number),
-            datetime.now().strftime("%Y-%m-%d %H:%M"),
-            items_text,
-            str(total),
-            "جديد"
-        ])
-        return True
-    except Exception as e:
-        st.error(f"خطأ في الحفظ: {str(e)}")
-        st.stop()
-        return False
-
 if "cart" not in st.session_state:
     st.session_state.cart = {}
 if "view" not in st.session_state:
     st.session_state.view = "الرئيسية"
 if "msgs" not in st.session_state:
     st.session_state.msgs = []
-if "orders" not in st.session_state:
-    st.session_state.orders = []
+if "all_orders" not in st.session_state:
+    st.session_state.all_orders = []
 if "last_order_number" not in st.session_state:
     st.session_state.last_order_number = None
+if "owner_logged_in" not in st.session_state:
+    st.session_state.owner_logged_in = False
 
-st.title("🍴 منيو المقصف")
+# تسجيل دخول راعي المقصف (فوق يمين)
+col_title, col_login = st.columns([3, 1])
+with col_title:
+    st.title("🍴 منيو المقصف")
+with col_login:
+    if not st.session_state.owner_logged_in:
+        with st.popover("دخول المقصف"):
+            pwd = st.text_input("كلمة السر", type="password")
+            if st.button("دخول"):
+                if pwd == "123123":
+                    st.session_state.owner_logged_in = True
+                    st.rerun()
+                else:
+                    st.error("كلمة السر غلط")
+    else:
+        if st.button("خروج"):
+            st.session_state.owner_logged_in = False
+            st.rerun()
+
 st.warning("لا تغلق الصفحة عشان تحفظ طلباتك")
 st.info("الدفع والاستلام في المقصف | أنت مسؤول عن طلبك")
 
+# صفحة راعي المقصف
+if st.session_state.owner_logged_in:
+    st.subheader("📋 طلبات المقصف")
+    if st.session_state.all_orders:
+        for order in reversed(st.session_state.all_orders):
+            with st.container(border=True):
+                st.write(f"**طلب رقم {order['number']}** — {order['time']}")
+                st.write(order["items"])
+                st.write(f"المجموع: {order['total']} ريال")
+    else:
+        st.info("لا توجد طلبات بعد")
+    st.stop()
+
+# واجهة الطالب
 if st.session_state.view == "الرئيسية":
     st.subheader("اختر القسم")
     for cat in MENU.keys():
@@ -132,21 +142,26 @@ if st.session_state.last_order_number:
 
 elif st.session_state.cart:
     total = 0
+    items_list = []
     for name, qty in st.session_state.cart.items():
         price = next((p for items in MENU.values() for n, p in items if n == name), 0)
         total += price * qty
+        items_list.append(f"{name} × {qty}")
         st.write(f"{name} × {qty} = {price*qty} ريال")
     st.success(f"المجموع: {total} ريال")
 
     confirm = st.checkbox("متأكد من الطلب وراح تدفع في المقصف؟")
     if st.button("اطلب الآن", type="primary", disabled=not confirm):
         order_number = int(datetime.now().strftime("%H%M%S")) % 900 + 100 + random.randint(0, 9)
-        saved = save_order_to_sheet(order_number, st.session_state.cart, total)
-        if saved:
-            st.session_state.orders.append({"number": order_number, "total": total})
-            st.session_state.last_order_number = order_number
-            st.session_state.cart = {}
-            st.rerun()
+        st.session_state.all_orders.append({
+            "number": order_number,
+            "time": datetime.now().strftime("%H:%M"),
+            "items": " | ".join(items_list),
+            "total": total
+        })
+        st.session_state.last_order_number = order_number
+        st.session_state.cart = {}
+        st.rerun()
 else:
     st.info("السلة فارغة")
 
@@ -154,8 +169,8 @@ st.divider()
 st.subheader("💬 المساعد الذكي")
 
 history = ""
-if st.session_state.orders:
-    history = "صرف سابق: " + ", ".join(str(o["total"]) for o in st.session_state.orders[-3:]) + " ريال"
+if st.session_state.all_orders:
+    history = "صرف سابق: " + ", ".join(str(o["total"]) for o in st.session_state.all_orders[-3:]) + " ريال"
 
 SYSTEM = f"أنت مساعد مقصف. المنيو: {MENU_TEXT}. {history}. إذا صرف كثير نصحه يخفف. جاوب باختصار."
 
