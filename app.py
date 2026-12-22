@@ -93,8 +93,9 @@ if st.session_state.owner_logged_in:
     if not st.session_state.all_orders:
         st.info("لا توجد طلبات حالياً")
     for order in reversed(st.session_state.all_orders):
-        st.markdown(f'<div class="order-card"><h3 style="color:#FF6B35;margin:0">طلب #{order["number"]}</h3><p>{order["time"]}</p><p>{order["items"]}</p><h4>المجموع: {order["total"]} ريال</h4></div>', unsafe_allow_html=True)
-        if st.button("✅ مكتمل", key=f"d{order['number']}"):
+        html = '<div class="order-card"><h3 style="color:#FF6B35;margin:0">طلب #' + str(order["number"]) + '</h3><p>' + order["time"] + '</p><p>' + order["items"] + '</p><h4>المجموع: ' + str(order["total"]) + ' ريال</h4></div>'
+        st.markdown(html, unsafe_allow_html=True)
+        if st.button("✅ مكتمل", key="d" + str(order["number"])):
             st.session_state.completed_orders.append(order)
             st.session_state.all_orders = [o for o in st.session_state.all_orders if o["number"] != order["number"]]
             st.rerun()
@@ -126,9 +127,9 @@ else:
     can = "بطاطس" not in cat and "بسكويت" not in cat
     for name, price in MENU[cat]:
         a,b,c = st.columns([3,1,1])
-        a.write(f"**{name}**")
-        b.write(f"{price} ريال")
-        if can and c.button("أضف", key="a"+name):
+        a.write("**" + name + "**")
+        b.write(str(price) + " ريال")
+        if can and c.button("أضف", key="a" + name):
             st.session_state.cart[name] = st.session_state.cart.get(name,0)+1
             st.rerun()
 
@@ -136,4 +137,39 @@ st.divider()
 st.subheader("🛒 السلة")
 
 if st.session_state.last_order_number and st.session_state.last_order_number not in [o["number"] for o in st.session_state.completed_orders]:
-    st.markdown(f'<div class="confirm-box"><h2 style="color:#4CAF50">تم الطلب بنجاح!</h2><h1>رقم طلبك</h1><h1 style="font-size:4rem;color:#FF6B35">{st.session_state.last_order_number}</h1><p>الدفع والاستلام في المقصف<br>لا تنسى رقم
+    html_confirm = '<div class="confirm-box"><h2 style="color:#4CAF50">تم الطلب بنجاح!</h2><h1>رقم طلبك</h1><h1 style="font-size:4rem;color:#FF6B35">' + str(st.session_state.last_order_number) + '</h1><p>الدفع والاستلام في المقصف<br>لا تنسى رقم طلبك</p></div>'
+    st.markdown(html_confirm, unsafe_allow_html=True)
+    if st.button("طلب جديد"):
+        st.session_state.last_order_number = None
+        st.rerun()
+elif st.session_state.cart:
+    total = 0
+    items_txt = []
+    for n,q in st.session_state.cart.items():
+        p = next((pr for its in MENU.values() for nm,pr in its if nm==n),0)
+        total += p*q
+        items_txt.append(n + " × " + str(q))
+        st.write(n + " × " + str(q) + " = " + str(p*q) + " ريال")
+    st.success("المجموع: " + str(total) + " ريال")
+    if st.checkbox("متأكد؟") and st.button("اطلب الآن", type="primary"):
+        num = int(datetime.now().strftime("%H%M%S"))%900+100
+        st.session_state.all_orders.append({"number":num,"time":datetime.now().strftime("%H:%M"),"items":" | ".join(items_txt),"total":total})
+        st.session_state.last_order_number = num
+        st.session_state.cart = {}
+        st.rerun()
+else:
+    st.info("السلة فارغة")
+
+st.divider()
+st.subheader("💬 المساعد الذكي")
+for m in st.session_state.msgs:
+    st.chat_message(m["role"]).write(m["content"])
+if q := st.chat_input("اسأل..."):
+    st.session_state.msgs.append({"role":"user","content":q})
+    try:
+        client = OpenAI(api_key=st.secrets["API_KEY"], base_url="https://api.groq.com/openai/v1")
+        a = client.chat.completions.create(model="openai/gpt-oss-120b", messages=[{"role":"system","content":"مساعد مقصف. المنيو: " + MENU_TEXT}] + st.session_state.msgs[-4:], max_tokens=300).choices[0].message.content
+    except:
+        a = "غير متاح"
+    st.session_state.msgs.append({"role":"assistant","content":a})
+    st.rerun()
