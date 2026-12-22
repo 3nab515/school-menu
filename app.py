@@ -1,6 +1,7 @@
 import streamlit as st
 from openai import OpenAI
 from datetime import datetime
+import random
 
 st.set_page_config(page_title="منيو المقصف", page_icon="🍴", layout="centered")
 
@@ -8,6 +9,16 @@ st.markdown("""
 <style>
 .stApp {
     background: linear-gradient(180deg, #f0f7ff 0%, #e6f3ff 40%, #fff8f0 100%);
+}
+.confirm-box {
+    background: white;
+    border: 3px solid #4CAF50;
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    margin: 30px auto;
+    max-width: 420px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -43,10 +54,12 @@ if "msgs" not in st.session_state:
     st.session_state.msgs = []
 if "orders" not in st.session_state:
     st.session_state.orders = []
+if "last_order_number" not in st.session_state:
+    st.session_state.last_order_number = None
 
 st.title("🍴 منيو المقصف")
 st.warning("لا تغلق الصفحة عشان تحفظ طلباتك")
-st.info("الدفع والاستلام في المقصف")
+st.info("الدفع والاستلام في المقصف | أنت مسؤول عن طلبك")
 
 if st.session_state.view == "الرئيسية":
     st.subheader("اختر القسم")
@@ -77,16 +90,36 @@ else:
 
 st.divider()
 st.subheader("🛒 السلة")
-if st.session_state.cart:
+
+if st.session_state.last_order_number:
+    st.markdown(f"""
+    <div class="confirm-box">
+        <h2 style="color:#4CAF50;margin:0;">تم الطلب بنجاح!</h2>
+        <h1 style="font-size:2.8rem;margin:15px 0;color:#333;">رقم طلبك</h1>
+        <h1 style="font-size:4.5rem;margin:0;color:#FF6B35;">{st.session_state.last_order_number}</h1>
+        <p style="font-size:1.15rem;margin-top:20px;color:#555;">
+            الدفع والاستلام في المقصف<br>لا تنسى رقم طلبك
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    if st.button("طلب جديد"):
+        st.session_state.last_order_number = None
+        st.rerun()
+
+elif st.session_state.cart:
     total = 0
     for name, qty in st.session_state.cart.items():
         price = next((p for items in MENU.values() for n, p in items if n == name), 0)
         total += price * qty
         st.write(f"{name} × {qty} = {price*qty} ريال")
     st.success(f"المجموع: {total} ريال")
-    if st.button("اطلب الآن", type="primary"):
-        st.session_state.orders.append({"total": total})
-        st.success("تم الطلب!")
+
+    confirm = st.checkbox("متأكد من الطلب وراح تدفع في المقصف؟")
+    if st.button("اطلب الآن", type="primary", disabled=not confirm):
+        # رقم فريد نسبياً (وقت + عشوائي)
+        order_number = int(datetime.now().strftime("%H%M%S")) % 900 + 100 + random.randint(0, 9)
+        st.session_state.orders.append({"number": order_number, "total": total})
+        st.session_state.last_order_number = order_number
         st.session_state.cart = {}
         st.rerun()
 else:
